@@ -369,6 +369,8 @@ html[data-theme="light"] .icon-moon {
 .install-cmd-row code {
   font-size: 0.86rem;
   color: #f8fafc;
+  min-width: 0;
+  flex: 1;
   overflow-x: auto;
   white-space: nowrap;
 }
@@ -570,10 +572,21 @@ html[data-theme="light"] .icon-moon {
   background: linear-gradient(180deg, rgba(245, 158, 11, 0.06), rgba(16, 22, 34, 0.96) 35%);
 }
 
+.hero-copy,
+.compare-card,
+.feature-card,
+.bench-chart,
+.hero-code-card,
+.polyglot-shell,
+.deploy-shell {
+  min-width: 0;
+}
+
 .compare-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 18px;
   font-size: 0.82rem;
@@ -1388,6 +1401,7 @@ html[data-theme="light"] .icon-moon {
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 
+.btn .ext-icon,
 .doc-ext-link .ext-icon {
   color: var(--text-muted);
   flex-shrink: 0;
@@ -1399,6 +1413,7 @@ html[data-theme="light"] .icon-moon {
   color: #fde68a;
 }
 
+.btn:hover .ext-icon,
 .doc-ext-link:hover .ext-icon {
   color: var(--accent);
   transform: translate(1px, -1px);
@@ -1446,7 +1461,7 @@ html[data-theme="light"] .icon-moon {
   .pg-split,
   .search-results-grid,
   .docs-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .feature-grid,
@@ -1458,8 +1473,13 @@ html[data-theme="light"] .icon-moon {
     display: none;
   }
 
+  .polyglot-meta {
+    flex-direction: column;
+    gap: 12px;
+  }
+
   .bench-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
 
@@ -1469,22 +1489,106 @@ html[data-theme="light"] .icon-moon {
 }
 
 @media (max-width: 640px) {
+  .container {
+    padding: 0 16px;
+  }
+
+  .section {
+    padding: 48px 0;
+  }
+
+  .section-head {
+    margin-bottom: 26px;
+  }
+
   .feature-grid,
   .bench-callouts,
   .hero-telemetry {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .live-pill {
+  /* Hide heavy desktop-oriented widgets on small phones; keep core explanations crisp */
+  .live-pill,
+  .hero-code-card,
+  #playground,
+  .mobile-hide {
     display: none;
   }
 
   .hero {
-    padding: 44px 0 40px;
+    padding: 36px 0 36px;
+  }
+
+  .hero-cta-row {
+    flex-direction: column;
+  }
+
+  .hero-cta-row .btn {
+    width: 100%;
+  }
+
+  .install-cmd-row {
+    padding: 11px 12px;
+  }
+
+  .install-cmd-row code {
+    font-size: 0.78rem;
+  }
+
+  /* Single-row horizontally scrollable tab/filter strips on mobile */
+  .polyglot-tabs,
+  .deploy-tabs,
+  .bench-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .polyglot-tabs::-webkit-scrollbar,
+  .deploy-tabs::-webkit-scrollbar,
+  .bench-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .poly-tab,
+  .deploy-tab,
+  .filter-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .code-block {
+    padding: 14px;
+    font-size: 0.74rem;
+  }
+
+  .compare-card,
+  .feature-card,
+  .bench-chart {
+    padding: 16px;
   }
 
   .doc-card {
-    height: 310px;
+    height: auto;
+  }
+
+  .doc-snippet {
+    max-height: 160px;
+  }
+
+  .docs-links-bar {
+    flex-direction: column;
+  }
+
+  .doc-ext-link {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
