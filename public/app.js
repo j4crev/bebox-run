@@ -353,6 +353,9 @@ export fn bebox_handle(ptr: [*]const u8, len: usize) u64 {
 
   let lastTokenByAccount = {};
   let eventSource = null;
+  let sseReconnectTimer = null;
+  let sseRetryMs = 1000;
+  let acctInputTimer = null;
 
   function prependLog(container, html, cls = "") {
     const empty = container.querySelector(".log-empty");
@@ -374,17 +377,25 @@ export fn bebox_handle(ptr: [*]const u8, len: usize) u64 {
   }
 
   function connectSse() {
+    if (sseReconnectTimer) {
+      clearTimeout(sseReconnectTimer);
+      sseReconnectTimer = null;
+    }
     if (eventSource) {
       eventSource.close();
       eventSource = null;
     }
     const id = currentAccountId();
     sseBadgeText.textContent = `SSE #${id} connecting…`;
-    eventSource = new EventSource(`/events/accounts?key=${encodeURIComponent(id)}`);
-    eventSource.onopen = () => {
+    const es = new EventSource(`/events/accounts?key=${encodeURIComponent(id)}`);
+    eventSource = es;
+    es.onopen = () => {
+      if (eventSource !== es) return;
+      sseRetryMs = 1000;
       sseBadgeText.textContent = `SSE Connected (#${id})`;
     };
-    eventSource.addEventListener("change", (ev) => {
+    es.addEventListener("change", (ev) => {
+      if (eventSource !== es) return;
       try {
         const parsed = JSON.parse(ev.data);
         const change =
@@ -409,12 +420,28 @@ export fn bebox_handle(ptr: [*]const u8, len: usize) u64 {
         prependLog(sseLogEl, `<div>${esc(ev.data)}</div>`, "sse");
       }
     });
-    eventSource.onerror = () => {
+    es.onerror = () => {
+      if (eventSource !== es) return;
       sseBadgeText.textContent = "SSE Reconnecting…";
+      // Native EventSource stops permanently on non-200 responses (e.g. 502 during restart).
+      if (es.readyState === EventSource.CLOSED) {
+        const wait = sseRetryMs;
+        sseRetryMs = Math.min(sseRetryMs * 2, 15000);
+        sseReconnectTimer = setTimeout(connectSse, wait);
+      }
     };
   }
 
+  acctInput.addEventListener("input", () => {
+    clearTimeout(acctInputTimer);
+    acctInputTimer = setTimeout(() => {
+      connectSse();
+      readDemoAccount();
+    }, 300);
+  });
+
   acctInput.addEventListener("change", () => {
+    clearTimeout(acctInputTimer);
     connectSse();
     readDemoAccount();
   });
