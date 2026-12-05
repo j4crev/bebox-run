@@ -23,8 +23,7 @@ enabled = true
 domains = ["bebox.run", "www.bebox.run"]
 acme_email = "{env.BEBOX_ACME_EMAIL}"
 cache_dir = "data/acme"
-# HTTP/3 disabled until bebox supports [[stream]] SSE over h3 (h3 returns 426 on SSE).
-http3 = false
+http3 = true
 http_redirect = true
 renew_before_days = 30
 hsts = true

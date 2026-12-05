@@ -112,10 +112,9 @@
             </h1>
 
             <p class="hero-lead">
-              <strong>bebox</strong> ("Backend-in-a-Box") collapses your reverse proxy, API gateway,
-              auth, rate limits, exact-invalidation HTTP cache, embedded databases
-              (<code>dimedb</code> + <code>rodedb</code>), background queues, and polyglot handlers
-              into one zero-glue executable configured by a single <code>bebox.toml</code>.
+              <strong>bebox</strong> ("Backend-in-a-Box") collapses your edge TLS, API gateway,
+              auth, rate limits, HTTP cache, embedded databases, background queues, and polyglot
+              handlers into one zero-glue executable configured by a single <code>bebox.toml</code>.
             </p>
 
             <div class="install-box">
@@ -129,8 +128,17 @@
               </div>
               <div class="install-cmd-row">
                 <code id="install-cmd">curl -fsSL https://bebox.run/install.sh | sh</code>
-                <button class="copy-btn" id="copy-install-btn" type="button" aria-label="Copy install command">
-                  Copy
+                <button
+                  class="copy-btn"
+                  id="copy-install-btn"
+                  type="button"
+                  title="Copy install command"
+                  aria-label="Copy install command"
+                >
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.5" />
+                    <path d="M10.75 5.25V3.75a1.5 1.5 0 0 0-1.5-1.5h-5.5a1.5 1.5 0 0 0-1.5 1.5v5.5a1.5 1.5 0 0 0 1.5 1.5h1.5" />
+                  </svg>
                 </button>
               </div>
             </div>
@@ -138,19 +146,6 @@
             <div class="hero-cta-row">
               <a href="#playground" class="btn btn-primary mobile-hide">Try Live Playground</a>
               <a href="#docs" class="btn btn-secondary">Browse Docs</a>
-              <a
-                href="https://github.com/j4crev/bebox/tree/main/examples"
-                class="btn btn-ghost"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>Explore Examples</span>
-                <svg class="ext-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M6.5 3.5H3.75a1.25 1.25 0 0 0-1.25 1.25v7.5A1.25 1.25 0 0 0 3.75 13.5h7.5a1.25 1.25 0 0 0 1.25-1.25V9.5"/>
-                  <path d="M9.5 2.5h4v4"/>
-                  <path d="M13.5 2.5 7.5 8.5"/>
-                </svg>
-              </a>
             </div>
 
             <div class="hero-telemetry" id="hero-telemetry">
@@ -200,7 +195,7 @@
         <div class="container">
           <div class="section-head">
             <span class="section-kicker">Architecture</span>
-            <h2>Replace 9 networked services with zero-IPC execution</h2>
+            <h2>Replace 8 networked services with zero-IPC execution</h2>
             <p>
               Traditional backends split gateway, cache, queues, search, and databases across network
               hops. <code>bebox</code> unbundles the OS process into composable tiers inside one binary.
@@ -211,11 +206,10 @@
             <div class="compare-card compare-before">
               <div class="compare-header">
                 <span class="compare-badge bad">Traditional Stack</span>
-                <span class="mono muted">9+ services · multi-ms IPC</span>
+                <span class="mono muted">8+ services · multi-ms IPC</span>
               </div>
               <ul class="stack-list">
-                <li><strong>NGINX / Caddy</strong> — reverse proxy, TLS, static files</li>
-                <li><strong>API Gateway</strong> — JWT/JWKS, schema validation, CORS</li>
+                <li><strong>API Gateway / Ingress</strong> — TLS/Certbot, redirects, static SPA, JWT/JWKS, schema validation, CORS</li>
                 <li><strong>Redis</strong> — response cache (TTL guessing), rate limits, BullMQ</li>
                 <li><strong>PostgreSQL</strong> — relational data &amp; connection pooler</li>
                 <li><strong>Elasticsearch / Pinecone</strong> — BM25 keyword &amp; vector search</li>
@@ -654,7 +648,7 @@
               </svg>
             </a>
             <a href="https://github.com/j4crev/bebox/blob/main/docs/architecture.md" target="_blank" rel="noopener noreferrer" class="doc-ext-link">
-              <span>Architecture &amp; RFC</span>
+              <span>Architecture</span>
               <svg class="ext-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M6.5 3.5H3.75a1.25 1.25 0 0 0-1.25 1.25v7.5A1.25 1.25 0 0 0 3.75 13.5h7.5a1.25 1.25 0 0 0 1.25-1.25V9.5"/>
                 <path d="M9.5 2.5h4v4"/>
@@ -671,6 +665,14 @@
             </a>
             <a href="https://github.com/j4crev/bebox/blob/main/docs/benchmarks.md" target="_blank" rel="noopener noreferrer" class="doc-ext-link">
               <span>Full Benchmarks</span>
+              <svg class="ext-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6.5 3.5H3.75a1.25 1.25 0 0 0-1.25 1.25v7.5A1.25 1.25 0 0 0 3.75 13.5h7.5a1.25 1.25 0 0 0 1.25-1.25V9.5"/>
+                <path d="M9.5 2.5h4v4"/>
+                <path d="M13.5 2.5 7.5 8.5"/>
+              </svg>
+            </a>
+            <a href="https://github.com/j4crev/bebox/tree/main/examples" target="_blank" rel="noopener noreferrer" class="doc-ext-link">
+              <span>Explore Examples</span>
               <svg class="ext-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M6.5 3.5H3.75a1.25 1.25 0 0 0-1.25 1.25v7.5A1.25 1.25 0 0 0 3.75 13.5h7.5a1.25 1.25 0 0 0 1.25-1.25V9.5"/>
                 <path d="M9.5 2.5h4v4"/>
