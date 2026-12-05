@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>bebox — Backend-in-a-Box · Single-Binary Polyglot Backend Runtime</title>
+    <meta
+      name="description"
+      content="bebox collapses your API gateway, auth, rate limits, exact-invalidation cache, in-memory ledger (dimedb), SQL + BM25 + vector DB (rodedb), durable workflows, and polyglot handlers into a single binary."
+    />
+    <meta property="og:title" content="bebox — Your entire backend, in one binary." />
+    <meta
+      property="og:description"
+      content="Single-binary backend runtime with config-first security, embedded dimedb & rodedb, polyglot handlers, deterministic simulation, Raft HA, and native ACME HTTPS/HTTP3."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bebox.run" />
+    <meta property="og:image" content="https://bebox.run/bebox-dark-512.png" />
+    <link rel="icon" type="image/png" href="/bebox-light-512.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" href="/bebox-dark-512.png" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="/bebox-dark-512.png" />
+    <link rel="apple-touch-icon" href="/bebox-dark-512.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("bebox-theme");
+          var theme =
+            saved === "light" || saved === "dark"
+              ? saved
+              : window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {
+          document.documentElement.dataset.theme = "dark";
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="bg-grid" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#" class="brand">
+          <img src="/bebox-dark-512.png" alt="bebox logo" width="28" height="28" class="brand-logo logo-dark" />
+          <img src="/bebox-light-512.png" alt="bebox logo" width="28" height="28" class="brand-logo logo-light" />
+          <span class="brand-name">bebox</span>
+          <span class="brand-domain">.run</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="#capabilities">Capabilities</a>
+          <a href="#polyglot">Polyglot</a>
+          <a href="#playground">Live Playground</a>
+          <a href="#benchmarks">Benchmarks</a>
+          <a href="#deploy">Deploy</a>
+          <a href="#docs">Docs</a>
+        </nav>
+
+        <div class="header-actions">
+          <span class="live-pill" id="live-status-pill" title="This website is served directly by bebox">
+            <span class="pulse-dot"></span>
+            <span id="live-status-text">Running on bebox</span>
+          </span>
+          <button
+            type="button"
+            id="theme-toggle"
+            class="btn btn-ghost btn-icon"
+            aria-label="Toggle light and dark theme"
+            title="Switch theme"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+          <a
+            href="https://github.com/j4crev/bebox"
+            class="btn btn-ghost btn-icon"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="bebox on GitHub"
+            title="bebox on GitHub"
+          >
+            <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- HERO -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <h1>
+              Your entire backend,<br />
+              <span class="text-gradient">in one binary.</span>
+            </h1>
+
+            <p class="hero-lead">
+              <strong>bebox</strong> ("Backend-in-a-Box") collapses your reverse proxy, API gateway,
+              auth, rate limits, exact-invalidation HTTP cache, embedded databases
+              (<code>dimedb</code> + <code>rodedb</code>), background queues, and polyglot handlers
+              into one zero-glue executable configured by a single <code>bebox.toml</code>.
+            </p>
+
+            <div class="install-box">
+              <div class="install-tabs" role="tablist" aria-label="Install method">
+                <button class="install-tab active" data-install="curl" role="tab" aria-selected="true">
+                  macOS / Linux
+                </button>
+                <button class="install-tab" data-install="cargo" role="tab" aria-selected="false">
+                  Cargo (source)
+                </button>
+              </div>
+              <div class="install-cmd-row">
+                <code id="install-cmd">curl -fsSL https://bebox.run/install.sh | sh</code>
+                <button class="copy-btn" id="copy-install-btn" type="button" aria-label="Copy install command">
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <div class="hero-cta-row">
+              <a href="#playground" class="btn btn-primary">Try Live Playground</a>
+              <a href="#docs" class="btn btn-secondary">Search Live Docs</a>
+              <a
+                href="https://github.com/j4crev/bebox/tree/main/examples"
+                class="btn btn-ghost"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Explore Examples →
+              </a>
+            </div>
+
+            <div class="hero-telemetry" id="hero-telemetry">
+              <div class="telemetry-item">
+                <span class="telemetry-label">Serving This Page</span>
+                <span class="telemetry-val mono" id="tel-runtime">bebox</span>
+              </div>
+              <div class="telemetry-item">
+                <span class="telemetry-label">Uncached Native + DB Read</span>
+                <span class="telemetry-val mono">395k req/s · 8.8 µs</span>
+              </div>
+              <div class="telemetry-item">
+                <span class="telemetry-label">ReadSetCache Hit</span>
+                <span class="telemetry-val mono">539k req/s · 6.2 µs</span>
+              </div>
+              <div class="telemetry-item">
+                <span class="telemetry-label">Live Hot-Swap</span>
+                <span class="telemetry-val mono">154 ms</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-code-card">
+            <div class="code-card-header">
+              <div class="window-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="code-tabs" role="tablist">
+                <button class="code-tab active" data-hero-tab="toml" role="tab" aria-selected="true">
+                  bebox.toml
+                </button>
+                <button class="code-tab" data-hero-tab="handler" role="tab" aria-selected="false">
+                  handlers/wallet.ts
+                </button>
+                <button class="code-tab" data-hero-tab="cli" role="tab" aria-selected="false">
+                  CLI Output
+                </button>
+              </div>
+            </div>
+            <pre class="code-block" id="hero-code-content"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- STACK COLLAPSE -->
+      <section class="section" id="stack-collapse">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Architecture</span>
+            <h2>Replace 9 networked services with zero-IPC execution</h2>
+            <p>
+              Traditional backends split gateway, cache, queues, search, and databases across network
+              hops. <code>bebox</code> unbundles the OS process into composable tiers inside one binary.
+            </p>
+          </div>
+
+          <div class="compare-grid">
+            <div class="compare-card compare-before">
+              <div class="compare-header">
+                <span class="compare-badge bad">Traditional Stack</span>
+                <span class="mono muted">9+ services · multi-ms IPC</span>
+              </div>
+              <ul class="stack-list">
+                <li><strong>NGINX / Caddy</strong> — reverse proxy, TLS, static files</li>
+                <li><strong>API Gateway</strong> — JWT/JWKS, schema validation, CORS</li>
+                <li><strong>Redis</strong> — response cache (TTL guessing), rate limits, BullMQ</li>
+                <li><strong>PostgreSQL</strong> — relational data &amp; connection pooler</li>
+                <li><strong>Elasticsearch / Pinecone</strong> — BM25 keyword &amp; vector search</li>
+                <li><strong>Temporal / Cron</strong> — durable workflows &amp; scheduled jobs</li>
+                <li><strong>Kafka / Pusher</strong> — live change feeds &amp; SSE fan-out</li>
+                <li><strong>Node / Go / Python pods</strong> — separate deploys &amp; glue SDKs</li>
+                <li><strong>Litestream / Backup cron</strong> — sidecar WAL shipping</li>
+              </ul>
+            </div>
+
+            <div class="compare-card compare-after">
+              <div class="compare-header">
+                <span class="compare-badge good">Single bebox Binary</span>
+                <span class="mono accent">1 binary · sub-µs in-process</span>
+              </div>
+              <div class="box-diagram">
+                <div class="box-layer">
+                  <div class="box-layer-title">Ingress, TLS &amp; Policy (<span class="mono">unsworn</span>)</div>
+                  <div class="box-chips">
+                    <span>Native ACME TLS 1.3</span>
+                    <span>HTTP/3 QUIC</span>
+                    <span>308 Redirect</span>
+                    <span>Auth / JWKS</span>
+                    <span>Rate Limits</span>
+                    <span>64-Shard ReadSetCache</span>
+                    <span>Static SPA</span>
+                  </div>
+                </div>
+                <div class="box-layer">
+                  <div class="box-layer-title">Polyglot Execution Tiers (Zero IPC · Unified <span class="mono">BoxHost</span>)</div>
+                  <div class="box-chips">
+                    <span>Tier 0 Fused TOML</span>
+                    <span>Tier 1A Wasmtime</span>
+                    <span>Tier 1B QuickJS-NG + oxc</span>
+                    <span>Tier 2 Native Rust + PKU</span>
+                    <span>Tier 3 Workers</span>
+                  </div>
+                </div>
+                <div class="box-layer">
+                  <div class="box-layer-title">Embedded Storage &amp; Durability (Single-Cluster Raft)</div>
+                  <div class="box-chips">
+                    <span>[state] dimedb Ledger</span>
+                    <span>[sql] rodedb SQL + BM25 + Vector</span>
+                    <span>[[stream]] SSE</span>
+                    <span>[[job]] / [[cron]] / [[workflow]]</span>
+                    <span>[backup] S3/R2 PITR</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CAPABILITIES -->
+      <section class="section section-alt" id="capabilities">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">What Developers Can Build</span>
+            <h2>Everything modern backends need, built in</h2>
+            <p>
+              Use just one piece or combine all of them inside the same <code>bebox.toml</code>—verified
+              statically by <code>bebox check</code> and <code>bebox plan</code> before traffic ever arrives.
+            </p>
+          </div>
+
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-tag">unsworn</div>
+              <h3>Config-First Security &amp; Routing</h3>
+              <p>
+                Declare API keys, Clerk/Auth0/Supabase JWKS JWT auth, parameter bounds, JSON schemas,
+                CORS, IP rules, and durable rate limits in TOML. Invalid requests fail before handler
+                code runs.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-tag">dimedb + rodedb</div>
+              <h3>Dual Embedded Databases</h3>
+              <p>
+                Pair microsecond in-memory transactional <code>[state]</code> (<code>dimedb</code>)
+                with disk-paged <code>[sql]</code> (<code>rodedb</code>) featuring SSI transactions,
+                BM25 full-text, Int8 vector indexes, <code>[[sql.mirror]]</code>, and atomic
+                <code>ctx.multiCommit</code>.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-tag">Zero Stale Reads</div>
+              <h3>Exact Read-Set Cache &amp; Live SSE</h3>
+              <p>
+                Every cached <code>GET</code> records the exact keys and SQL ranges it read. The
+                instant a matching row commits, <code>ReadSetCache</code> evicts only affected
+                responses while <code>[[stream]]</code> pushes live SSE deltas.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-tag">SystemDb</div>
+              <h3>Queues, Crons &amp; Durable Workflows</h3>
+              <p>
+                Stage jobs atomically inside SQL transactions with <code>tx.enqueue</code>, run
+                leader-guarded UTC <code>[[cron]]</code> schedules, and write replay-safe
+                <code>[[workflow]]</code>s with <code>ctx.journal</code>, <code>sleep</code>, and
+                <code>waitEvent</code>.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-tag">bebox sim</div>
+              <h3>Deterministic Whole-Backend Testing</h3>
+              <p>
+                Run your entire app—routing, auth, both databases, torn-write crash recovery, crons,
+                workflows, and mocked outbound HTTP—under one <code>u64</code> seed and virtual clock
+                for bit-for-bit reproducible tests.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-tag">Production Ready</div>
+              <h3>Encrypted Raft, ACME HTTPS &amp; PITR</h3>
+              <p>
+                Scale to 3–5 HA nodes with automatic X25519 + ChaCha20-Poly1305 encryption, deploy
+                live <code>.cartridge</code> bundles in 154 ms, enable native Let's Encrypt HTTPS +
+                HTTP/3, and stream encrypted WAL backups to S3/R2.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- POLYGLOT -->
+      <section class="section" id="polyglot">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Polyglot Execution Tiers</span>
+            <h2>Write endpoints in the languages you already use</h2>
+            <p>
+              Mix TypeScript, Rust, Go, Python, C, and Zig freely inside one project. Every handler
+              shares the exact same <code>BoxHost</code> capability ABI with zero external glue.
+            </p>
+          </div>
+
+          <div class="polyglot-shell">
+            <div class="polyglot-tabs" role="tablist" aria-label="Handler languages">
+              <button class="poly-tab active" data-lang="ts" role="tab" aria-selected="true">
+                TypeScript <span class="tier-chip">Tier 1B</span>
+              </button>
+              <button class="poly-tab" data-lang="rust" role="tab" aria-selected="false">
+                Rust <span class="tier-chip">Tier 2 / 1A</span>
+              </button>
+              <button class="poly-tab" data-lang="go" role="tab" aria-selected="false">
+                Go <span class="tier-chip">Tier 1A Wasm</span>
+              </button>
+              <button class="poly-tab" data-lang="python" role="tab" aria-selected="false">
+                Python <span class="tier-chip">Tier 3 ML/AI</span>
+              </button>
+              <button class="poly-tab" data-lang="zig" role="tab" aria-selected="false">
+                Zig / C <span class="tier-chip">Tier 1A Wasm</span>
+              </button>
+            </div>
+
+            <div class="polyglot-body">
+              <div class="polyglot-meta">
+                <div>
+                  <h3 id="poly-title">TypeScript / JavaScript — Built-In QuickJS-NG + oxc</h3>
+                  <p id="poly-desc">
+                    Zero Node or Bun install required. bebox transpiles TypeScript natively with oxc
+                    and executes warm pre-evaluated QuickJS-NG isolates in-process at 90.4k req/s.
+                  </p>
+                </div>
+                <div class="poly-metrics" id="poly-metrics">
+                  <span class="metric-pill">~39 µs p50</span>
+                  <span class="metric-pill">Hot-Swappable</span>
+                  <span class="metric-pill">Deterministic</span>
+                </div>
+              </div>
+              <pre class="code-block" id="poly-code"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIVE INTERACTIVE PLAYGROUND -->
+      <section class="section section-alt" id="playground">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Dogfooded Live on This Server</span>
+            <h2>Try bebox live right now</h2>
+            <p>
+              Every button below sends real HTTP &amp; SSE requests to the <code id="pg-runtime-version">bebox</code>
+              binary currently serving <code>bebox.run</code>—backed by live <code>dimedb</code>,
+              <code>rodedb</code>, <code>ReadSetCache</code>, and <code>[[stream]]</code>.
+            </p>
+          </div>
+
+          <div class="playground-tabs" role="tablist" aria-label="Live demos">
+            <button class="pg-tab active" data-pg="cache" role="tab" aria-selected="true">
+              1. Exact Read-Set Cache + Ledger + SSE
+            </button>
+            <button class="pg-tab" data-pg="search" role="tab" aria-selected="false">
+              2. Live rodedb BM25 Search
+            </button>
+            <button class="pg-tab" data-pg="ratelimit" role="tab" aria-selected="false">
+              3. Zero-Redis Rate Limiter
+            </button>
+          </div>
+
+          <!-- PANEL 1: CACHE + LEDGER + SSE -->
+          <div class="pg-panel active" id="pg-panel-cache">
+            <div class="pg-toolbar">
+              <div class="account-picker">
+                <label for="demo-account-id">Demo Account ID</label>
+                <input
+                  id="demo-account-id"
+                  type="number"
+                  min="1"
+                  max="999999"
+                  value="1001"
+                  aria-label="Demo Account ID"
+                />
+                <span class="sse-badge" id="sse-badge">
+                  <span class="pulse-dot"></span>
+                  <span id="sse-badge-text">Connecting SSE…</span>
+                </span>
+              </div>
+
+              <div class="balance-display">
+                <span class="balance-label">Live dimedb Balance</span>
+                <span class="balance-value mono" id="demo-balance">$—</span>
+              </div>
+            </div>
+
+            <div class="pg-actions">
+              <button class="btn btn-primary" id="btn-read-account" type="button">
+                GET /api/demo/accounts/{id}
+              </button>
+              <button class="btn btn-secondary" id="btn-deposit" type="button">
+                POST Deposit +$25
+              </button>
+              <button class="btn btn-secondary" id="btn-debit" type="button">
+                POST Debit -$15
+              </button>
+              <button class="btn btn-danger-outline" id="btn-overdraft" type="button">
+                Test Overdraft (-$9999)
+              </button>
+              <button class="btn btn-ghost" id="btn-mirror" type="button">
+                Inspect [[sql.mirror]]
+              </button>
+            </div>
+
+            <p class="pg-hint">
+              <strong>Try this:</strong> Click <code>GET</code> twice in a row—notice the second read
+              returns the <strong>exact same <code>execution_token</code></strong> straight from
+              <code>ReadSetCache</code> (handler skipped!). Then click <strong>Deposit +$25</strong>
+              and watch the live SSE feed fire AND the next <code>GET</code> immediately return fresh
+              data with a new token—despite the 60s TTL.
+            </p>
+
+            <div class="pg-split">
+              <div class="pg-console">
+                <div class="console-header">
+                  <span>HTTP Request &amp; Cache Telemetry</span>
+                  <button class="clear-btn" id="clear-http-log" type="button">Clear</button>
+                </div>
+                <div class="console-body mono" id="http-log">
+                  <div class="log-empty">Click "GET /api/demo/accounts/{id}" to start…</div>
+                </div>
+              </div>
+
+              <div class="pg-console">
+                <div class="console-header">
+                  <span>Live <code>[[stream]]</code> SSE Feed (<code>/events/accounts</code>)</span>
+                  <button class="clear-btn" id="clear-sse-log" type="button">Clear</button>
+                </div>
+                <div class="console-body mono" id="sse-log">
+                  <div class="log-empty">Waiting for live dimedb commits…</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL 2: BM25 SEARCH -->
+          <div class="pg-panel" id="pg-panel-search">
+            <div class="search-bar-wrap">
+              <input
+                type="search"
+                id="bm25-input"
+                class="search-input"
+                placeholder="Query rodedb BM25 full-text index (e.g. raft encryption, acme http3, workflow sleep)…"
+                autocomplete="off"
+              />
+              <span class="search-meta mono" id="bm25-meta">rodedb FULLTEXT BM25</span>
+            </div>
+            <div class="suggestion-row">
+              <span class="muted">Try:</span>
+              <button class="chip-btn" data-q="raft encryption" type="button">raft encryption</button>
+              <button class="chip-btn" data-q="bm25 vector" type="button">bm25 vector</button>
+              <button class="chip-btn" data-q="acme http3" type="button">acme http3</button>
+              <button class="chip-btn" data-q="workflow sleep" type="button">workflow sleep</button>
+              <button class="chip-btn" data-q="pitr backup" type="button">pitr backup</button>
+              <button class="chip-btn" data-q="read set cache" type="button">read set cache</button>
+            </div>
+            <div class="search-results-grid" id="bm25-results"></div>
+          </div>
+
+          <!-- PANEL 3: RATE LIMIT -->
+          <div class="pg-panel" id="pg-panel-ratelimit">
+            <div class="rl-box">
+              <div>
+                <h3>Durable Per-IP Rate Limiter (5 requests / 15s)</h3>
+                <p class="muted">
+                  Configured in one line of <code>bebox.toml</code>:
+                  <code>rate_limit = { requests = 5, per = "15s" }</code>. Backed by embedded
+                  <code>SystemDb</code>—zero Redis needed. Click rapidly to trigger a real
+                  <code>429 Too Many Requests</code>!
+                </p>
+              </div>
+              <button class="btn btn-primary" id="btn-rate-limit" type="button">
+                Send GET /api/demo/limited
+              </button>
+            </div>
+            <div class="pg-console">
+              <div class="console-header">
+                <span>Live Rate-Limit Responses</span>
+                <button class="clear-btn" id="clear-rl-log" type="button">Clear</button>
+              </div>
+              <div class="console-body mono" id="rl-log">
+                <div class="log-empty">Click "Send GET /api/demo/limited" 6 times within 15 seconds…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BENCHMARKS -->
+      <section class="section" id="benchmarks">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Reproducible Benchmarks</span>
+            <h2>Sub-millisecond reads, linearizable Raft writes</h2>
+            <p>
+              Measured on 4 vCPUs (AMD EPYC 9354P, Linux x86_64, hardware PKU enabled) via
+              <code>cargo run --release -p bebox-bench</code>.
+            </p>
+          </div>
+
+          <div class="bench-controls">
+            <div class="bench-filters" role="tablist" aria-label="Benchmark category">
+              <button class="filter-pill active" data-bench="all" role="tab" aria-selected="true">All</button>
+              <button class="filter-pill" data-bench="router" role="tab" aria-selected="false">Router &amp; Cache</button>
+              <button class="filter-pill" data-bench="polyglot" role="tab" aria-selected="false">Polyglot Tiers</button>
+              <button class="filter-pill" data-bench="durable" role="tab" aria-selected="false">Durable &amp; Raft</button>
+            </div>
+            <span class="mono muted">Throughput (req/s) &amp; p50 latency</span>
+          </div>
+
+          <div class="bench-chart" id="bench-chart"></div>
+
+          <div class="bench-callouts">
+            <div class="callout-stat">
+              <div class="callout-num mono">154 ms</div>
+              <div class="callout-label">Live Cartridge v1 → v2 hot-swap without restarting databases</div>
+            </div>
+            <div class="callout-stat">
+              <div class="callout-num mono">WRPKRU</div>
+              <div class="callout-label">Hardware Intel/AMD PKU locks outbound credentials during Tier 2 Rust execution</div>
+            </div>
+            <div class="callout-stat">
+              <div class="callout-num mono">6.5×</div>
+              <div class="callout-label">Group-commit fsync WAL scaling under concurrency (2.1k → 13.8k durable writes/s)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DEPLOY -->
+      <section class="section section-alt" id="deploy">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Ship Anywhere</span>
+            <h2>From single-host ACME HTTPS to encrypted Raft clusters</h2>
+            <p>
+              Run directly on a Linux VPS with automatic Let's Encrypt HTTPS &amp; HTTP/3, build a
+              single stripped executable with <code>boxc</code>, or deploy a generated container image
+              to Fly.io, Railway, or Render.
+            </p>
+          </div>
+
+          <div class="deploy-shell">
+            <div class="deploy-tabs" role="tablist">
+              <button class="deploy-tab active" data-deploy="acme" role="tab" aria-selected="true">
+                Native ACME HTTPS + HTTP/3
+              </button>
+              <button class="deploy-tab" data-deploy="boxc" role="tab" aria-selected="false">
+                Standalone Binary (boxc)
+              </button>
+              <button class="deploy-tab" data-deploy="docker" role="tab" aria-selected="false">
+                Docker / Fly.io / Railway
+              </button>
+              <button class="deploy-tab" data-deploy="raft" role="tab" aria-selected="false">
+                3-Node Encrypted Raft HA
+              </button>
+            </div>
+            <pre class="code-block" id="deploy-code"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- DOCS INDEX -->
+      <section class="section" id="docs">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Documentation &amp; Reference</span>
+            <h2>Explore the complete bebox platform</h2>
+            <p>
+              Click a category below to browse topics served live from this server's embedded
+              <code>rodedb</code> database, copy any snippet directly, or jump into the repository docs.
+            </p>
+          </div>
+
+          <div class="docs-controls">
+            <div class="bench-filters" id="docs-cat-filters" role="tablist" aria-label="Documentation category"></div>
+          </div>
+
+          <div class="docs-grid" id="docs-grid"></div>
+
+          <div class="docs-links-bar">
+            <a href="https://github.com/j4crev/bebox/blob/main/docs/getting-started.md" target="_blank" rel="noopener noreferrer" class="doc-ext-link">
+              <span>Getting Started Guide</span>
+              <svg class="ext-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6.5 3.5H3.75a1.25 1.25 0 0 0-1.25 1.25v7.5A1.25 1.25 0 0 0 3.75 13.5h7.5a1.25 1.25 0 0 0 1.25-1.25V9.5"/>
+                <path d="M9.5 2.5h4v4"/>
+                <path d="M13.5 2.5 7.5 8.5"/>
+              </svg>
+            </a>
+            <a href="https://github.com/j4crev/bebox/blob/main/docs/architecture.md" target="_blank" rel="noopener noreferrer" class="doc-ext-link">
+              <span>Architecture &amp; RFC</span>
+              <svg class="ext-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6.5 3.5H3.75a1.25 1.25 0 0 0-1.25 1.25v7.5A1.25 1.25 0 0 0 3.75 13.5h7.5a1.25 1.25 0 0 0 1.25-1.25V9.5"/>
+                <path d="M9.5 2.5h4v4"/>
+                <path d="M13.5 2.5 7.5 8.5"/>
+              </svg>
+            </a>
+            <a href="https://github.com/j4crev/bebox/blob/main/docs/cloud.md" target="_blank" rel="noopener noreferrer" class="doc-ext-link">
+              <span>Cloud Deployment</span>
+              <svg class="ext-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6.5 3.5H3.75a1.25 1.25 0 0 0-1.25 1.25v7.5A1.25 1.25 0 0 0 3.75 13.5h7.5a1.25 1.25 0 0 0 1.25-1.25V9.5"/>
+                <path d="M9.5 2.5h4v4"/>
+                <path d="M13.5 2.5 7.5 8.5"/>
+              </svg>
+            </a>
+            <a href="https://github.com/j4crev/bebox/blob/main/docs/benchmarks.md" target="_blank" rel="noopener noreferrer" class="doc-ext-link">
+              <span>Full Benchmarks</span>
+              <svg class="ext-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6.5 3.5H3.75a1.25 1.25 0 0 0-1.25 1.25v7.5A1.25 1.25 0 0 0 3.75 13.5h7.5a1.25 1.25 0 0 0 1.25-1.25V9.5"/>
+                <path d="M9.5 2.5h4v4"/>
+                <path d="M13.5 2.5 7.5 8.5"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src="/bebox-dark-512.png" alt="" width="22" height="22" class="brand-logo logo-dark" />
+          <img src="/bebox-light-512.png" alt="" width="22" height="22" class="brand-logo logo-light" />
+          <span><strong>bebox</strong> — Backend-in-a-Box · MIT Licensed</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/j4crev/bebox" target="_blank" rel="noopener noreferrer">bebox</a>
+          <a href="https://github.com/j4crev/unsworn" target="_blank" rel="noopener noreferrer">unsworn</a>
+          <a href="https://github.com/j4crev/dimedb" target="_blank" rel="noopener noreferrer">dimedb</a>
+          <a href="https://github.com/j4crev/rodedb" target="_blank" rel="noopener noreferrer">rodedb</a>
+          <a href="/install.sh">install.sh</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

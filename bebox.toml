@@ -1,0 +1,108 @@
+# bebox.run — Local development & default configuration.
+# Run with live reload: `bebox dev`
+# Production HTTPS (`bebox.run` + native ACME + HTTP/3 + :80 -> :443 redirect):
+#   BEBOX_ADMIN_TOKEN=... bebox -c bebox.prod.toml serve
+
+[app]
+name = "bebox-run"
+version = 1
+
+[server]
+listen = "127.0.0.1:8080"
+
+# Embedded transactional in-memory state (`dimedb`) powering the live ledger & Read-Set Cache demo.
+[state]
+dir = "data/state"
+preset = "ledger"
+
+# Embedded disk-paged SQL + BM25 full-text engine (`rodedb`) powering live docs & feature search.
+[sql]
+dir = "data/sql"
+memory_limit_mb = 32
+schema = "schema.sql"
+
+# Live transactional mirror: `[state].accounts` -> `[sql].account_views`.
+[[sql.mirror]]
+from = "accounts"
+to = "account_views"
+key_column = "id"
+row_column = "data"
+
+# Statically verified offline by `bebox check` / `bebox plan`.
+[sql.queries]
+search_docs_bm25 = "SELECT id, slug, category, title, summary, snippet, BM25(body, $1) AS score FROM docs WHERE body MATCH $1 ORDER BY score DESC LIMIT 12"
+list_docs_by_category = "SELECT id, slug, category, title, summary, snippet FROM docs WHERE category = $1 ORDER BY id"
+
+# Live reactive SSE stream fed directly by `dimedb`'s change feed (zero Redis/PubSub).
+[[stream]]
+path = "/events/accounts"
+auth = "none"
+state_table = "accounts"
+key_query = "key"
+
+# --- Live API endpoints powering interactive demos on bebox.run ---
+
+[[route]]
+path = "/api/runtime"
+method = "GET"
+auth = "none"
+handler = "handlers/site.ts#runtimeInfo"
+
+[[route]]
+path = "/api/demo/accounts/{id}"
+method = "GET"
+auth = "none"
+params = { id = { type = "integer", min = 1, max = 999999 } }
+# Cached for 60s and surgically invalidated in microseconds the instant `accounts:{id}` commits!
+cache = { ttl = "60s" }
+handler = "handlers/site.ts#getDemoAccount"
+
+[[route]]
+path = "/api/demo/accounts/{id}/credit"
+method = "POST"
+auth = "none"
+params = { id = { type = "integer", min = 1, max = 999999 } }
+rate_limit = { requests = 40, per = "60s" }
+handler = "handlers/site.ts#creditDemoAccount"
+
+[[route]]
+path = "/api/demo/accounts/{id}/debit"
+method = "POST"
+auth = "none"
+params = { id = { type = "integer", min = 1, max = 999999 } }
+rate_limit = { requests = 40, per = "60s" }
+handler = "handlers/site.ts#debitDemoAccount"
+
+[[route]]
+path = "/api/demo/accounts/{id}/view"
+method = "GET"
+auth = "none"
+params = { id = { type = "integer", min = 1, max = 999999 } }
+handler = "handlers/site.ts#getMirroredAccountView"
+
+[[route]]
+path = "/api/demo/limited"
+method = "GET"
+auth = "none"
+rate_limit = { requests = 5, per = "15s" }
+handler = "handlers/site.ts#rateLimitedDemo"
+
+[[route]]
+path = "/api/search"
+method = "GET"
+auth = "none"
+handler = "handlers/site.ts#searchDocs"
+
+[[route]]
+path = "/api/docs"
+method = "GET"
+auth = "none"
+cache = { ttl = "60s" }
+handler = "handlers/site.ts#listDocs"
+
+# --- Static website & install script (`https://bebox.run/install.sh`) ---
+
+[[route]]
+path = "/{*rest}"
+auth = "none"
+static = { dir = "public", index = "index.html", spa_fallback = "index.html", cache_control = "public, max-age=300" }
