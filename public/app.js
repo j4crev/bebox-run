@@ -26,7 +26,8 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
 
   // Lightweight syntax highlighter for TOML / TS / Rust / Go / Python / Shell snippets.
   function highlightCode(src) {
@@ -467,10 +468,13 @@ rate_limit = { requests = 10, per = "1m", key = "auth.sub" }
   const sseLogEl = document.getElementById("sse-log");
   const sseBadgeText = document.getElementById("sse-badge-text");
 
+  const MAX_DEMO_ACCOUNT_ID = 1000;
+
   // Give each browser tab its own default account ID so visitors don't collide.
   let savedAcct = sessionStorage.getItem("bebox_demo_acct");
-  if (!savedAcct) {
-    savedAcct = String(1000 + Math.floor(Math.random() * 8999));
+  const savedNum = Number(savedAcct);
+  if (!savedAcct || !Number.isInteger(savedNum) || savedNum < 1 || savedNum > MAX_DEMO_ACCOUNT_ID) {
+    savedAcct = String(100 + Math.floor(Math.random() * 900));
     sessionStorage.setItem("bebox_demo_acct", savedAcct);
   }
   acctInput.value = savedAcct;
@@ -494,7 +498,7 @@ rate_limit = { requests = 10, per = "1m", key = "auth.sub" }
   }
 
   function currentAccountId() {
-    const n = Math.max(1, Math.min(999999, Math.floor(Number(acctInput.value) || 1001)));
+    const n = Math.max(1, Math.min(MAX_DEMO_ACCOUNT_ID, Math.floor(Number(acctInput.value) || 101)));
     acctInput.value = String(n);
     sessionStorage.setItem("bebox_demo_acct", String(n));
     return n;
@@ -573,14 +577,27 @@ rate_limit = { requests = 10, per = "1m", key = "auth.sub" }
   async function readDemoAccount() {
     const id = currentAccountId();
     const res = await fetch(`/api/demo/accounts/${id}`);
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      prependLog(
+        httpLogEl,
+        `<div class="log-top">
+          <span class="pill-tag err">REJECTED (${res.status})</span>
+          <span class="muted">HTTP ${res.status}</span>
+        </div>
+        <div>${esc(data.detail || data.error || data.title || `GET /api/demo/accounts/${id} failed`)}</div>`,
+        "err",
+      );
+      return;
+    }
     balanceEl.textContent = `$${Number(data.balance).toLocaleString()}`;
 
     const cacheHeader = (res.headers.get("x-unsworn-cache") || "").toLowerCase();
     const prevToken = lastTokenByAccount[id];
+    const token = String(data.execution_token ?? "");
     const isCacheHit =
-      cacheHeader === "hit" || Boolean(prevToken && prevToken === data.execution_token);
-    lastTokenByAccount[id] = data.execution_token;
+      cacheHeader === "hit" || Boolean(prevToken && prevToken === token);
+    lastTokenByAccount[id] = token;
 
     prependLog(
       httpLogEl,
@@ -590,7 +607,7 @@ rate_limit = { requests = 10, per = "1m", key = "auth.sub" }
         </span>
         <span class="muted">HTTP ${res.status}</span>
       </div>
-      <div>GET /api/demo/accounts/${id} → balance=$${esc(data.balance)} · token=${esc(data.execution_token.slice(0, 10))}…</div>`,
+      <div>GET /api/demo/accounts/${id} → balance=$${esc(data.balance)} · token=${esc(token.slice(0, 10))}…</div>`,
       isCacheHit ? "hit" : "",
     );
   }
@@ -602,7 +619,7 @@ rate_limit = { requests = 10, per = "1m", key = "auth.sub" }
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ amount }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (typeof data.balance === "number") {
       balanceEl.textContent = `$${data.balance.toLocaleString()}`;
     }
@@ -610,13 +627,13 @@ rate_limit = { requests = 10, per = "1m", key = "auth.sub" }
     prependLog(
       httpLogEl,
       `<div class="log-top">
-        <span class="pill-tag ${ok ? "write" : "err"}">${ok ? `COMMITTED (${data.op})` : `REJECTED (${res.status})`}</span>
+        <span class="pill-tag ${ok ? "write" : "err"}">${ok ? `COMMITTED (${esc(data.op)})` : `REJECTED (${res.status})`}</span>
         <span class="muted">HTTP ${res.status}</span>
       </div>
       <div>${
         ok
           ? `${esc(data.op)} $${esc(amount)} → balance=$${esc(data.balance)} (ReadSetCache evicted!)`
-          : esc(data.error || JSON.stringify(data))
+          : esc(data.error || data.detail || data.title || JSON.stringify(data))
       }</div>`,
       ok ? "" : "err",
     );
@@ -625,10 +642,10 @@ rate_limit = { requests = 10, per = "1m", key = "auth.sub" }
   async function inspectMirror() {
     const id = currentAccountId();
     const res = await fetch(`/api/demo/accounts/${id}/view`);
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     const payloadText = data.row
       ? JSON.stringify(data.row).replace(/,/g, ", ").replace(/:/g, ": ")
-      : data.message;
+      : data.message || data.detail || data.error || `HTTP ${res.status}`;
     prependLog(
       httpLogEl,
       `<div class="log-top">

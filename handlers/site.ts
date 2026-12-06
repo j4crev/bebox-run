@@ -167,6 +167,11 @@ const SEED_DOCS: DocEntry[] = [
   },
 ];
 
+const MAX_DEMO_ACCOUNT_ID = 1000;
+const MAX_SEARCH_QUERY_LEN = 128;
+const MAX_CATEGORY_LEN = 64;
+const VALID_DOC_CATEGORIES = new Set(SEED_DOCS.map((d) => d.category));
+
 let docsSeeded = false;
 
 function buildIndexedBody(doc: DocEntry): string {
@@ -241,12 +246,21 @@ function ensureDocsSeeded(ctx: any): number {
   return SEED_DOCS.length;
 }
 
+function parseDemoAccountId(raw: unknown): number | null {
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id < 1 || id > MAX_DEMO_ACCOUNT_ID) {
+    return null;
+  }
+  return id;
+}
+
 function ensureDemoAccount(ctx: any, id: number): { balance: number; created: boolean } {
   const row = ctx.state.get("accounts", id);
   if (row) {
     return { balance: Number(row.balance ?? 0), created: false };
   }
-  ctx.state.call("CreateAccount", `seed-${id}-${ctx.nowMs()}-${ctx.rand()}`, {
+  // Deterministic request ID prevents duplicate idempotency entries under concurrent cold reads.
+  ctx.state.call("CreateAccount", `seed-${id}`, {
     account: id,
     balance: 500,
   });
@@ -277,7 +291,10 @@ export function runtimeInfo(_req: any, ctx: any) {
 }
 
 export function getDemoAccount(req: any, ctx: any) {
-  const id = Number(req.params.id);
+  const id = parseDemoAccountId(req.params.id);
+  if (id === null) {
+    return { status: 400, json: { error: `account id must be an integer between 1 and ${MAX_DEMO_ACCOUNT_ID}` } };
+  }
   let row = ctx.state.get("accounts", id);
   let seeded = false;
   if (!row) {
@@ -300,7 +317,10 @@ export function getDemoAccount(req: any, ctx: any) {
 }
 
 export function creditDemoAccount(req: any, ctx: any) {
-  const id = Number(req.params.id);
+  const id = parseDemoAccountId(req.params.id);
+  if (id === null) {
+    return { status: 400, json: { error: `account id must be an integer between 1 and ${MAX_DEMO_ACCOUNT_ID}` } };
+  }
   ensureDemoAccount(ctx, id);
   const rawAmt = Number(req.body?.amount ?? 25);
   const amount = Math.max(1, Math.min(10000, Math.floor(Number.isFinite(rawAmt) ? rawAmt : 25)));
@@ -321,7 +341,10 @@ export function creditDemoAccount(req: any, ctx: any) {
 }
 
 export function debitDemoAccount(req: any, ctx: any) {
-  const id = Number(req.params.id);
+  const id = parseDemoAccountId(req.params.id);
+  if (id === null) {
+    return { status: 400, json: { error: `account id must be an integer between 1 and ${MAX_DEMO_ACCOUNT_ID}` } };
+  }
   ensureDemoAccount(ctx, id);
   const rawAmt = Number(req.body?.amount ?? 15);
   const amount = Math.max(1, Math.min(10000, Math.floor(Number.isFinite(rawAmt) ? rawAmt : 15)));
@@ -344,7 +367,10 @@ export function debitDemoAccount(req: any, ctx: any) {
 }
 
 export function getMirroredAccountView(req: any, ctx: any) {
-  const id = Number(req.params.id);
+  const id = parseDemoAccountId(req.params.id);
+  if (id === null) {
+    return { status: 400, json: { error: `account id must be an integer between 1 and ${MAX_DEMO_ACCOUNT_ID}` } };
+  }
   const rows = ctx.sql.query("SELECT id, data FROM account_views WHERE id = $1", [id]).rows;
   if (rows.length === 0) {
     return {
@@ -382,7 +408,17 @@ export function rateLimitedDemo(_req: any, ctx: any) {
 
 export function listDocs(req: any, ctx: any) {
   ensureDocsSeeded(ctx);
-  const cat = String(req.query?.category ?? "").trim();
+  const cat = String(req.query?.category ?? "").trim().slice(0, MAX_CATEGORY_LEN);
+  if (cat && !VALID_DOC_CATEGORIES.has(cat)) {
+    return {
+      status: 200,
+      json: {
+        count: 0,
+        engine: "rodedb",
+        results: [],
+      },
+    };
+  }
   const rows = cat
     ? ctx.sql.query(
         "SELECT id, slug, category, title, summary, snippet FROM docs WHERE category = $1 ORDER BY id",
@@ -404,7 +440,7 @@ export function listDocs(req: any, ctx: any) {
 
 export function searchDocs(req: any, ctx: any) {
   ensureDocsSeeded(ctx);
-  const raw = String(req.query?.q ?? "").trim();
+  const raw = String(req.query?.q ?? "").trim().slice(0, MAX_SEARCH_QUERY_LEN);
   // Keep alphanumeric + hyphen/underscore terms so BM25 full-text query stays clean.
   const cleaned = raw.replace(/[^a-zA-Z0-9_\-\s]/g, " ").replace(/\s+/g, " ").trim();
   if (!cleaned) {
