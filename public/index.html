@@ -6,12 +6,12 @@
     <title>bebox — Backend-in-a-Box · Single-Binary Polyglot Backend Runtime</title>
     <meta
       name="description"
-      content="bebox collapses your API gateway, auth, rate limits, exact-invalidation cache, in-memory ledger (dimedb), SQL + BM25 + vector DB (rodedb), durable workflows, and polyglot handlers into a single binary."
+      content="bebox collapses your API gateway, remote MCP server, auth, rate limits, exact-invalidation cache, in-memory ledger (dimedb), SQL + BM25 + vector DB (rodedb), durable workflows, and polyglot handlers into a single binary."
     />
     <meta property="og:title" content="bebox — Your entire backend, in one binary." />
     <meta
       property="og:description"
-      content="Single-binary backend runtime with config-first security, embedded dimedb & rodedb, polyglot handlers, deterministic simulation, Raft HA, and native ACME HTTPS/HTTP3."
+      content="Single-binary backend runtime with config-first security, built-in remote MCP servers, embedded dimedb & rodedb, polyglot handlers, deterministic simulation, Raft HA, and native ACME HTTPS/HTTP3."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bebox.run" />
@@ -59,6 +59,7 @@
         <nav class="nav-links" aria-label="Primary navigation">
           <a href="#capabilities">Capabilities</a>
           <a href="#polyglot">Polyglot</a>
+          <a href="#mcp">MCP</a>
           <a href="#playground">Live Playground</a>
           <a href="#benchmarks">Benchmarks</a>
           <a href="#deploy">Deploy</a>
@@ -113,8 +114,9 @@
 
             <p class="hero-lead">
               <strong>bebox</strong> ("Backend-in-a-Box") collapses your edge TLS, API gateway,
-              auth, rate limits, HTTP cache, embedded databases, background queues, and polyglot
-              handlers into one zero-glue executable configured by a single <code>bebox.toml</code>.
+              remote MCP server, auth, rate limits, HTTP cache, embedded databases, background
+              queues, and polyglot handlers into one zero-glue executable configured by a single
+              <code>bebox.toml</code>.
             </p>
 
             <div class="install-box">
@@ -191,7 +193,7 @@
       </section>
 
       <!-- STACK COLLAPSE -->
-      <section class="section" id="stack-collapse">
+      <section class="section section-alt" id="stack-collapse">
         <div class="container">
           <div class="section-head">
             <span class="section-kicker">Architecture</span>
@@ -209,7 +211,7 @@
                 <span class="mono muted">8+ services · multi-ms IPC</span>
               </div>
               <ul class="stack-list">
-                <li><strong>API Gateway / Ingress</strong> — TLS/Certbot, redirects, static SPA, JWT/JWKS, schema validation, CORS</li>
+                <li><strong>API Gateway / Ingress</strong> — TLS/Certbot, redirects, static SPA, JWT/JWKS, schema validation, CORS, MCP gateway</li>
                 <li><strong>Redis</strong> — response cache (TTL guessing), rate limits, BullMQ</li>
                 <li><strong>PostgreSQL</strong> — relational data &amp; connection pooler</li>
                 <li><strong>Elasticsearch / Pinecone</strong> — BM25 keyword &amp; vector search</li>
@@ -227,12 +229,13 @@
               </div>
               <div class="box-diagram">
                 <div class="box-layer">
-                  <div class="box-layer-title">Ingress, TLS &amp; Policy (<span class="mono">unsworn</span>)</div>
+                  <div class="box-layer-title">Ingress, TLS, Policy &amp; MCP (<span class="mono">unsworn</span>)</div>
                   <div class="box-chips">
                     <span>Native ACME TLS 1.3</span>
                     <span>HTTP/3 QUIC</span>
                     <span>308 Redirect</span>
                     <span>Auth / JWKS</span>
+                    <span>Remote MCP Server</span>
                     <span>Rate Limits</span>
                     <span>64-Shard ReadSetCache</span>
                     <span>Static SPA</span>
@@ -265,7 +268,7 @@
       </section>
 
       <!-- CAPABILITIES -->
-      <section class="section section-alt" id="capabilities">
+      <section class="section" id="capabilities">
         <div class="container">
           <div class="section-head">
             <span class="section-kicker">What Developers Can Build</span>
@@ -279,11 +282,11 @@
           <div class="feature-grid">
             <article class="feature-card">
               <div class="feature-tag">unsworn</div>
-              <h3>Config-First Security &amp; Routing</h3>
+              <h3>Config-First Security, Routing &amp; MCP</h3>
               <p>
                 Declare API keys, Clerk/Auth0/Supabase JWKS JWT auth, parameter bounds, JSON schemas,
-                CORS, IP rules, and durable rate limits in TOML. Invalid requests fail before handler
-                code runs.
+                CORS, durable rate limits, and remote MCP endpoints in TOML. Invalid requests fail
+                before handler code runs.
               </p>
             </article>
 
@@ -343,7 +346,7 @@
       </section>
 
       <!-- POLYGLOT -->
-      <section class="section" id="polyglot">
+      <section class="section section-alt" id="polyglot">
         <div class="container">
           <div class="section-head">
             <span class="section-kicker">Polyglot Execution Tiers</span>
@@ -391,6 +394,93 @@
               <pre class="code-block" id="poly-code"></pre>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- MCP FOR AI AGENTS -->
+      <section class="section" id="mcp">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Model Context Protocol · Powered by unsworn</span>
+            <h2>Built-in remote MCP servers for AI agents</h2>
+            <p>
+              Because <code>bebox</code> compiles <code>bebox.toml</code> through
+              <code>unsworn</code>, your backend speaks stateless Streamable HTTP MCP
+              (<strong>2026-07-28</strong>) out of the box—no separate MCP SDK server or boilerplate
+              middleware required. Expose REST routes, polyglot handlers, or an existing MCP server
+              behind one security contract with full access to <code>[state]</code>,
+              <code>[sql]</code>, <code>[outbound.*]</code>, and <code>[[workflow]]</code>.
+            </p>
+          </div>
+
+          <div class="mcp-shell">
+            <div class="mcp-tabs" role="tablist" aria-label="MCP integration modes">
+              <button class="mcp-tab active" data-mcp="routes" role="tab" aria-selected="true">
+                Routes as Tools <span class="tier-chip">Zero duplicate code</span>
+              </button>
+              <button class="mcp-tab" data-mcp="handlers" role="tab" aria-selected="false">
+                Standalone Tools <span class="tier-chip">[[mcp.tool]]</span>
+              </button>
+              <button class="mcp-tab" data-mcp="proxy" role="tab" aria-selected="false">
+                Front Existing MCP <span class="tier-chip">Per-tool policies</span>
+              </button>
+            </div>
+
+            <div class="polyglot-body">
+              <div class="polyglot-meta">
+                <div>
+                  <h3 id="mcp-title">Expose Existing REST Routes as MCP Tools</h3>
+                  <p id="mcp-desc">
+                    Add <code>mcp = { tool = "...", description = "..." }</code> to any route (or
+                    bulk-export OpenAPI operations) without touching handler code. Input schemas are
+                    derived from route contracts, and REST and MCP callers share auth and rate limits.
+                  </p>
+                </div>
+                <div class="poly-metrics" id="mcp-metrics">
+                  <span class="metric-pill">MCP 2026-07-28</span>
+                  <span class="metric-pill">Shared Rate Limits</span>
+                  <span class="metric-pill">Zero Handler Changes</span>
+                </div>
+              </div>
+              <pre class="code-block" id="mcp-code"></pre>
+            </div>
+          </div>
+
+          <div class="bench-callouts mcp-highlights">
+            <div class="callout-stat">
+              <div class="callout-title">OAuth &amp; Scope-Filtered Discovery</div>
+              <div class="callout-label">
+                Auto-serves <code>/.well-known/oauth-protected-resource</code>, enforces JWT
+                <code>audience</code> and <code>Origin</code> checks, and defaults to
+                <code>list_tools = "permitted"</code> so agents only see tools their scopes allow.
+              </div>
+            </div>
+            <div class="callout-stat">
+              <div class="callout-title">Prompt-Injection Safe Secrets</div>
+              <div class="callout-label">
+                Keep third-party keys in <code>[outbound.*]</code> with explicit method/path
+                allowlists. Tool handlers call <code>ctx.fetch(...)</code> and never hold upstream
+                secrets in memory.
+              </div>
+            </div>
+            <div class="callout-stat">
+              <div class="callout-title">Stateless &amp; At-Most-Once Writes</div>
+              <div class="callout-label">
+                Stateless MCP 2026-07-28 scales across load balancers and Raft clusters with zero
+                sticky sessions, while <code>[state]</code> + <code>ctx.requestId</code> prevents
+                duplicate writes when an agent retries.
+              </div>
+            </div>
+          </div>
+
+          <p class="mcp-note">
+            Powered by <code>unsworn</code>'s MCP engine and audited by <code>bebox check</code> &amp;
+            <code>bebox plan</code>. Read the
+            <a href="https://github.com/j4crev/bebox/blob/main/docs/mcp.md" target="_blank" rel="noopener noreferrer">bebox MCP guide</a>
+            or the
+            <a href="https://github.com/j4crev/unsworn/blob/main/docs/mcp.md" target="_blank" rel="noopener noreferrer">unsworn MCP specification</a>
+            for full protocol details.
+          </p>
         </div>
       </section>
 
@@ -508,6 +598,7 @@
             <div class="suggestion-row">
               <span class="muted">Try:</span>
               <button class="chip-btn" data-q="raft encryption" type="button">raft encryption</button>
+              <button class="chip-btn" data-q="mcp oauth" type="button">mcp oauth</button>
               <button class="chip-btn" data-q="bm25 vector" type="button">bm25 vector</button>
               <button class="chip-btn" data-q="acme http3" type="button">acme http3</button>
               <button class="chip-btn" data-q="workflow sleep" type="button">workflow sleep</button>
@@ -649,6 +740,14 @@
             </a>
             <a href="https://github.com/j4crev/bebox/blob/main/docs/architecture.md" target="_blank" rel="noopener noreferrer" class="doc-ext-link">
               <span>Architecture</span>
+              <svg class="ext-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6.5 3.5H3.75a1.25 1.25 0 0 0-1.25 1.25v7.5A1.25 1.25 0 0 0 3.75 13.5h7.5a1.25 1.25 0 0 0 1.25-1.25V9.5"/>
+                <path d="M9.5 2.5h4v4"/>
+                <path d="M13.5 2.5 7.5 8.5"/>
+              </svg>
+            </a>
+            <a href="https://github.com/j4crev/bebox/blob/main/docs/mcp.md" target="_blank" rel="noopener noreferrer" class="doc-ext-link">
+              <span>MCP for AI Agents</span>
               <svg class="ext-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M6.5 3.5H3.75a1.25 1.25 0 0 0-1.25 1.25v7.5A1.25 1.25 0 0 0 3.75 13.5h7.5a1.25 1.25 0 0 0 1.25-1.25V9.5"/>
                 <path d="M9.5 2.5h4v4"/>

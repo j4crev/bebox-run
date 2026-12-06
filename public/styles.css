@@ -78,7 +78,8 @@ pre,
 p code,
 li code,
 h2 code,
-h3 code {
+h3 code,
+.callout-label code {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 5px;
@@ -444,6 +445,7 @@ html[data-theme="light"] .icon-moon {
 /* Code Cards */
 .hero-code-card,
 .polyglot-shell,
+.mcp-shell,
 .deploy-shell {
   background: var(--surface);
   border: 1px solid var(--border-strong);
@@ -593,6 +595,7 @@ html[data-theme="light"] .icon-moon {
 .bench-chart,
 .hero-code-card,
 .polyglot-shell,
+.mcp-shell,
 .deploy-shell {
   min-width: 0;
 }
@@ -723,8 +726,9 @@ html[data-theme="light"] .icon-moon {
   color: var(--text-muted);
 }
 
-/* Polyglot & Deploy Tabs */
+/* Polyglot, MCP & Deploy Tabs */
 .polyglot-tabs,
+.mcp-tabs,
 .deploy-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -735,6 +739,7 @@ html[data-theme="light"] .icon-moon {
 }
 
 .poly-tab,
+.mcp-tab,
 .deploy-tab {
   display: inline-flex;
   align-items: center;
@@ -750,12 +755,14 @@ html[data-theme="light"] .icon-moon {
 }
 
 .poly-tab:hover,
+.mcp-tab:hover,
 .deploy-tab:hover {
   color: var(--text);
   background: rgba(255, 255, 255, 0.04);
 }
 
 .poly-tab.active,
+.mcp-tab.active,
 .deploy-tab.active {
   background: var(--accent-soft);
   border-color: rgba(245, 158, 11, 0.42);
@@ -771,7 +778,8 @@ html[data-theme="light"] .icon-moon {
   color: var(--text-muted);
 }
 
-.poly-tab.active .tier-chip {
+.poly-tab.active .tier-chip,
+.mcp-tab.active .tier-chip {
   color: #fde68a;
 }
 
@@ -1389,9 +1397,36 @@ html[data-theme="light"] .icon-moon {
   margin-bottom: 6px;
 }
 
+.callout-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
 .callout-label {
   font-size: 0.86rem;
   color: var(--text-muted);
+}
+
+.mcp-highlights {
+  margin-top: 22px;
+}
+
+.mcp-note {
+  margin: 18px 0 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.mcp-note a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mcp-note a:hover {
+  color: #fde68a;
 }
 
 /* Docs external links */
@@ -1552,6 +1587,7 @@ html[data-theme="light"] .icon-moon {
 
   /* Single-row horizontally scrollable tab/filter strips on mobile */
   .polyglot-tabs,
+  .mcp-tabs,
   .deploy-tabs,
   .bench-filters {
     flex-wrap: nowrap;
@@ -1561,12 +1597,14 @@ html[data-theme="light"] .icon-moon {
   }
 
   .polyglot-tabs::-webkit-scrollbar,
+  .mcp-tabs::-webkit-scrollbar,
   .deploy-tabs::-webkit-scrollbar,
   .bench-filters::-webkit-scrollbar {
     display: none;
   }
 
   .poly-tab,
+  .mcp-tab,
   .deploy-tab,
   .filter-pill {
     flex-shrink: 0;
@@ -1643,7 +1681,8 @@ html[data-theme="light"] .site-header {
 html[data-theme="light"] p code,
 html[data-theme="light"] li code,
 html[data-theme="light"] h2 code,
-html[data-theme="light"] h3 code {
+html[data-theme="light"] h3 code,
+html[data-theme="light"] .callout-label code {
   background: rgba(15, 23, 42, 0.06);
   border-color: rgba(15, 23, 42, 0.1);
   color: #b45309;
@@ -1660,12 +1699,15 @@ html[data-theme="light"] .pill-tag.miss,
 html[data-theme="light"] .compare-badge.good,
 html[data-theme="light"] .code-tab.active,
 html[data-theme="light"] .poly-tab.active,
+html[data-theme="light"] .mcp-tab.active,
 html[data-theme="light"] .deploy-tab.active,
 html[data-theme="light"] .pg-tab.active,
 html[data-theme="light"] .filter-pill.active,
 html[data-theme="light"] .poly-tab.active .tier-chip,
+html[data-theme="light"] .mcp-tab.active .tier-chip,
 html[data-theme="light"] .chip-btn:hover,
-html[data-theme="light"] .doc-ext-link:hover {
+html[data-theme="light"] .doc-ext-link:hover,
+html[data-theme="light"] .mcp-note a:hover {
   color: #b45309;
 }
 
@@ -1702,6 +1744,7 @@ html[data-theme="light"] .btn-ghost:hover {
 html[data-theme="light"] .install-box,
 html[data-theme="light"] .hero-code-card,
 html[data-theme="light"] .polyglot-shell,
+html[data-theme="light"] .mcp-shell,
 html[data-theme="light"] .deploy-shell {
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
 }
@@ -1709,6 +1752,7 @@ html[data-theme="light"] .deploy-shell {
 html[data-theme="light"] .install-tabs,
 html[data-theme="light"] .code-card-header,
 html[data-theme="light"] .polyglot-tabs,
+html[data-theme="light"] .mcp-tabs,
 html[data-theme="light"] .deploy-tabs,
 html[data-theme="light"] .console-header {
   background: #f1f5f9;
