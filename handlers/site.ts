@@ -156,6 +156,15 @@ const SEED_DOCS: DocEntry[] = [
     body: "boxc native build compile standalone binary static files spa docker dockerfile container image railway fly io render vps cloud deployment kubernetes",
     snippet: `bebox build --target native --dist\n# Or generate a hardened multi-stage Dockerfile:\nbebox build --target image`,
   },
+  {
+    id: 17,
+    slug: "mcp-servers",
+    category: "AI & MCP",
+    title: "Remote MCP Servers for AI Agents",
+    summary: "Expose existing REST routes or polyglot handlers as stateless Streamable HTTP MCP (2026-07-28) tools—or front an existing MCP server—with OAuth protected-resource metadata, scope-filtered tools/list, Origin checks, and per-tool rate limits.",
+    body: "mcp model context protocol ai agents llm tools unsworn streamable http stateless 2026-07-28 oauth protected resource well-known audience scopes list_tools permitted origin dns rebinding tools/list tools/call routes as tools [[mcp.tool]] proxy per-tool policies outbound credentials request_id idempotency",
+    snippet: `[mcp]\npath = "/mcp"\nauth = { scheme = "oauth", scopes = ["accounts:read"] }\norigin = { allow = ["https://claude.ai"] }\n\n[[route]]\npath = "/accounts/{id}"\nmethod = "GET"\nhandler = "handlers/wallet.ts#getAccount"\nmcp = { tool = "get_account", description = "Look up account balance", annotations = { read_only = true } }`,
+  },
 ];
 
 let docsSeeded = false;
@@ -166,43 +175,61 @@ function buildIndexedBody(doc: DocEntry): string {
 
 function ensureDocsSeeded(ctx: any): number {
   if (docsSeeded) return SEED_DOCS.length;
-  const probe = ctx.sql.query("SELECT id, body FROM docs WHERE id = 2", []).rows;
-  if (probe.length > 0 && String(probe[0].body ?? "").includes("config-first")) {
+  const existingRows = ctx.sql.query(
+    "SELECT id, slug, category, title, summary, body, snippet FROM docs ORDER BY id",
+    [],
+  ).rows;
+  const byId = new Map<number, any>();
+  for (const r of existingRows) {
+    byId.set(Number(r.id), r);
+  }
+
+  let needsSync = existingRows.length !== SEED_DOCS.length;
+  if (!needsSync) {
+    for (const doc of SEED_DOCS) {
+      const cur = byId.get(doc.id);
+      if (
+        !cur ||
+        cur.slug !== doc.slug ||
+        cur.category !== doc.category ||
+        cur.title !== doc.title ||
+        cur.summary !== doc.summary ||
+        cur.body !== buildIndexedBody(doc) ||
+        cur.snippet !== doc.snippet
+      ) {
+        needsSync = true;
+        break;
+      }
+    }
+  }
+
+  if (!needsSync) {
     docsSeeded = true;
     return SEED_DOCS.length;
   }
+
   try {
+    const seedIds = new Set(SEED_DOCS.map((d) => d.id));
     ctx.sql.tx((tx: any) => {
-      const existing = tx.query("SELECT id FROM docs LIMIT 1", []).rows;
-      if (existing.length === 0) {
-        for (const doc of SEED_DOCS) {
-          tx.exec(
-            "INSERT INTO docs (id, slug, category, title, summary, body, snippet) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-            [
-              doc.id,
-              doc.slug,
-              doc.category,
-              doc.title,
-              doc.summary,
-              buildIndexedBody(doc),
-              doc.snippet,
-            ],
-          );
-        }
-      } else {
-        for (const doc of SEED_DOCS) {
+      const txExisting = tx.query("SELECT id FROM docs", []).rows;
+      const existingIds = new Set<number>(txExisting.map((r: any) => Number(r.id)));
+      for (const doc of SEED_DOCS) {
+        const indexedBody = buildIndexedBody(doc);
+        if (existingIds.has(doc.id)) {
           tx.exec(
             "UPDATE docs SET slug = $2, category = $3, title = $4, summary = $5, body = $6, snippet = $7 WHERE id = $1",
-            [
-              doc.id,
-              doc.slug,
-              doc.category,
-              doc.title,
-              doc.summary,
-              buildIndexedBody(doc),
-              doc.snippet,
-            ],
+            [doc.id, doc.slug, doc.category, doc.title, doc.summary, indexedBody, doc.snippet],
           );
+        } else {
+          tx.exec(
+            "INSERT INTO docs (id, slug, category, title, summary, body, snippet) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+            [doc.id, doc.slug, doc.category, doc.title, doc.summary, indexedBody, doc.snippet],
+          );
+        }
+      }
+      for (const id of existingIds) {
+        if (!seedIds.has(id)) {
+          tx.exec("DELETE FROM docs WHERE id = $1", [id]);
         }
       }
     });

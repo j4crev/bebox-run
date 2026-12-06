@@ -309,6 +309,121 @@ export fn bebox_handle(ptr: [*]const u8, len: usize) u64 {
   });
 
   // ---------------------------------------------------------------------------
+  // 3b. MCP for AI Agents switcher
+  // ---------------------------------------------------------------------------
+  const MCP_MODES = {
+    routes: {
+      title: "Expose Existing REST Routes as MCP Tools",
+      desc: "Add mcp = { tool = \"...\", description = \"...\" } to any route (or bulk-export OpenAPI operations) without touching handler code. Input schemas are derived from params/query/body, and REST and MCP callers share auth and rate limits.",
+      metrics: ["MCP 2026-07-28", "Shared Rate Limits", "Zero Handler Changes"],
+      code: `[auth.oauth]
+type     = "jwt"
+issuer   = "https://auth.example.com/"
+url      = "https://auth.example.com/.well-known/jwks.json"
+audience = "https://api.example.com/mcp"
+
+[auth.oauth.protected_resource]
+resource              = "https://api.example.com/mcp"
+authorization_servers = ["https://auth.example.com/"]
+scopes_supported      = ["accounts:read", "accounts:write"]
+
+[mcp]
+path         = "/mcp"
+name         = "wallet-tools"
+instructions = "Tools for inspecting and updating wallet accounts."
+auth         = { scheme = "oauth", scopes = ["accounts:read"] }
+origin       = { allow = ["https://claude.ai", "https://app.example.com"] }
+rate_limit   = { requests = 120, per = "1m", key = "auth.sub" }
+
+[[route]]
+path    = "/accounts/{id}"
+method  = "GET"
+auth    = { scheme = "oauth", scopes = ["accounts:read"] }
+params  = { id = { type = "integer", min = 1 } }
+handler = "handlers/wallet.ts#getAccount"
+mcp     = { tool = "get_account", description = "Look up an account balance by ID", annotations = { read_only = true } }`,
+    },
+    handlers: {
+      title: "Write Standalone Polyglot MCP Tool Handlers ([[mcp.tool]])",
+      desc: "Declare dedicated agent tools in TypeScript, Python, Go, or Rust with explicit JSON Schemas and per-tool OAuth scopes, timeouts, and rate limits. Handlers access [state], [sql] BM25/vector search, and [outbound.*] vaulted APIs directly.",
+      metrics: ["Per-Tool Scopes", "In-Process DB Access", "Structured Results"],
+      code: `# bebox.toml
+[mcp]
+path       = "/mcp"
+name       = "store-tools"
+auth       = { scheme = "oauth", scopes = ["tools:read"] }
+origin     = { allow = ["https://claude.ai"] }
+rate_limit = { requests = 120, per = "1m", key = "auth.sub" }
+
+[[mcp.tool]]
+name        = "search_products"
+description = "Search the product catalog with rodedb BM25"
+handler     = "handlers/tools.ts#searchProducts"
+annotations = { read_only = true }
+input       = { type = "object", required = ["q"], properties = { q = { type = "string", minLength = 1 }, limit = { type = "integer", minimum = 1, maximum = 20 } } }
+
+[[mcp.tool]]
+name        = "refund_order"
+description = "Issue a refund via vaulted [outbound.stripe] credentials"
+handler     = "handlers/tools.ts#refundOrder"
+auth        = { scheme = "oauth", scopes = ["billing:write"] }
+rate_limit  = { requests = 10, per = "1m", key = "auth.sub" }
+annotations = { destructive = true }
+input       = { type = "object", required = ["order_id"], properties = { order_id = { type = "integer", minimum = 1 } } }`,
+    },
+    proxy: {
+      title: "Front an Existing MCP Server with Per-Tool Policies",
+      desc: "Already running an MCP server built with an external SDK? Put bebox in front of it so upstream code needs zero auth or rate-limit logic. bebox checks Mcp-Method/Mcp-Name headers against the JSON-RPC body and enforces per-tool scopes and schemas.",
+      metrics: ["Zero Upstream Auth", "Header/Body Check", "Origin Guard"],
+      code: `# Per-tool policies for an upstream MCP 2026-07-28 server:
+[mcp]
+path   = "/mcp"
+proxy  = "http://127.0.0.1:4000"
+auth   = { scheme = "oauth", scopes = ["tools:read"] }
+origin = { allow = ["https://claude.ai"] }
+
+# Policy-only tool entries (no handler): enforce stricter scopes & limits before forwarding
+[[mcp.tool]]
+name       = "create_invoice"
+auth       = { scheme = "oauth", scopes = ["billing:write"] }
+rate_limit = { requests = 10, per = "1m", key = "auth.sub" }
+
+# Or wrap any older MCP version with server-wide policies via [[route]]:
+# [[route]]
+# path       = "/mcp"
+# proxy      = { upstreams = ["http://10.0.0.5:4000"], sticky = "header:mcp-session-id" }
+# auth       = { scheme = "oauth", scopes = ["tools:read"] }`,
+    },
+  };
+
+  const mcpTitle = document.getElementById("mcp-title");
+  const mcpDesc = document.getElementById("mcp-desc");
+  const mcpMetrics = document.getElementById("mcp-metrics");
+  const mcpCode = document.getElementById("mcp-code");
+
+  function renderMcpMode(mode) {
+    if (!mcpTitle || !mcpDesc || !mcpMetrics || !mcpCode) return;
+    const item = MCP_MODES[mode] || MCP_MODES.routes;
+    mcpTitle.textContent = item.title;
+    mcpDesc.textContent = item.desc;
+    mcpMetrics.innerHTML = item.metrics.map((m) => `<span class="metric-pill">${esc(m)}</span>`).join("");
+    mcpCode.innerHTML = highlightCode(item.code);
+  }
+  renderMcpMode("routes");
+
+  document.querySelectorAll(".mcp-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".mcp-tab").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      renderMcpMode(btn.dataset.mcp);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // 4. Live Runtime Telemetry (/api/runtime)
   // ---------------------------------------------------------------------------
   async function loadRuntimeInfo() {
@@ -562,6 +677,7 @@ export fn bebox_handle(ptr: [*]const u8, len: usize) u64 {
     "native-acme-tls": "https://github.com/j4crev/bebox/blob/main/docs/getting-started.md#8-native-tls-13-automatic-acme-lets-encrypt-http--https-redirect--http3-quic",
     "s3-pitr-backups": "https://github.com/j4crev/bebox/blob/main/docs/cloud.md",
     "boxc-build-and-cloud": "https://github.com/j4crev/bebox/blob/main/docs/cloud.md",
+    "mcp-servers": "https://github.com/j4crev/bebox/blob/main/docs/mcp.md",
   };
 
   const ICON_GITHUB = `<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>`;
